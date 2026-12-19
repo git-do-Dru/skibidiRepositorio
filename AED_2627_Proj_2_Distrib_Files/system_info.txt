@@ -1,0 +1,8 @@
+CPU(s):                                  16
+On-line CPU(s) list:                     0-15
+Model name:                              AMD Ryzen 7 PRO 7840U w/ Radeon 780M Graphics
+CPU(s) scaling MHz:                      44%
+CPU max MHz:                             5132,0000
+CPU min MHz:                             400,0000
+NUMA node0 CPU(s):                       0-15
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
