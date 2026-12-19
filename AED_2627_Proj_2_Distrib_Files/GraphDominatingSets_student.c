@@ -13,10 +13,10 @@
  */
 
 /*
- *  STUDENT NAME :
- *  STUDENT NUMBER :
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : Alexandru Zavgorodnii
+ *  STUDENT NUMBER : 133287
+ *  STUDENT NAME : Marco Oliveira
+ *  STUDENT NUMBER : 133031
  */
 
 /*
@@ -61,14 +61,54 @@
 bool GraphIsDominatingSetMode(const Graph* g, const IndicesSet* vertSet,
                               DominanceType dom_type) {
   if (!g || !vertSet) return false;
+  if (dom_type != DOMINANCE_OUT && dom_type != DOMINANCE_IN) return false;
 
   // TODO: Verify range matching between g and vertSet.
+  uint16_t num_v = GraphGetNumVertices(g);
+  if (num_v == 0 || IndicesSetGetRange(vertSet) != num_v) return false;
+
+  const IndicesSet* active = GraphGetActiveVertices(g);
+  if (!active || !IndicesSetIsSubset(vertSet, active)) return false;
 
   // TODO: Iterate over all vertices v
+  uint16_t stack_buf[256];  // usa stack ate 256 vertices para evitar malloc
+  uint16_t* neighbors = stack_buf;
+  bool heap_alloc = false;
+
+  if (num_v > 256) {
+    neighbors = (uint16_t*)malloc(num_v * sizeof(uint16_t));
+    if (!neighbors) return false;
+    heap_alloc = true;
+  }
+
+  bool is_dom = true;
+  for (int elem = IndicesSetGetFirstElem(active); elem != -1;
+       elem = IndicesSetGetNextElemFrom(active, elem)) {
+    uint16_t v = (uint16_t)elem;
+    if (IndicesSetContains(vertSet, v)) continue;
+
+    // OUT: precisa de arco u->v (CSC); IN: precisa de arco v->w (CSR)
+    uint32_t deg = (dom_type == DOMINANCE_OUT)
+                       ? GraphGetActiveInNeighbors(g, v, neighbors)
+                       : GraphGetActiveOutNeighbors(g, v, neighbors);
+
+    bool dominated = false;
+    for (uint32_t i = 0; i < deg; i++) {
+      if (IndicesSetContains(vertSet, neighbors[i])) {
+        dominated = true;
+        break;
+      }
+    }
+
+    if (!dominated) {
+      is_dom = false;
+      break;
+    }
+  }
 
   // TODO: ...
-
-  return false;
+  if (heap_alloc) free(neighbors);
+  return is_dom;
 }
 
 bool GraphIsDominatingSet(const Graph* g, const IndicesSet* vertSet) {
@@ -88,14 +128,44 @@ bool GraphIsDominatingSet(const Graph* g, const IndicesSet* vertSet) {
 IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
                                              DominanceType dom_type) {
   if (!g) return NULL;
+  if (dom_type != DOMINANCE_OUT && dom_type != DOMINANCE_IN) return NULL;
 
   // TODO: Create an empty candidate set.
+  uint16_t num_v = GraphGetNumVertices(g);
+  if (num_v == 0) return NULL;
+
+  const IndicesSet* active = GraphGetActiveVertices(g);
+  if (!active) return NULL;
+
+  IndicesSet* candidate = IndicesSetCreateEmpty(num_v);
+  if (!candidate) return NULL;
+
+  IndicesSet* best_set = NULL;
+  uint32_t best_size = num_v + 1;
 
   // TODO: Iterate over all candidates
+  do {
+    if (!IndicesSetIsSubset(candidate, active)) continue;  // ignora inativos
+
+    if (GraphIsDominatingSetMode(g, candidate, dom_type)) {
+      uint32_t cand_size = IndicesSetGetNumElems(candidate);
+      if (!best_set || cand_size < best_size) {
+        IndicesSet* new_best = IndicesSetCreateCopy(candidate);
+        if (!new_best) {
+          IndicesSetDestroy(&best_set);
+          IndicesSetDestroy(&candidate);
+          return NULL;
+        }
+        IndicesSetDestroy(&best_set);
+        best_set = new_best;
+        best_size = cand_size;
+      }
+    }
+  } while (IndicesSetNextSubset(candidate));
 
   // TODO: ...
-
-  return NULL;
+  IndicesSetDestroy(&candidate);
+  return best_set;
 }
 
 IndicesSet* GraphComputeMinDominatingSet(const Graph* g) {
@@ -115,14 +185,44 @@ IndicesSet* GraphComputeMinDominatingSet(const Graph* g) {
 IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
                                                    DominanceType dom_type) {
   if (!g) return NULL;
+  if (dom_type != DOMINANCE_OUT && dom_type != DOMINANCE_IN) return NULL;
 
   // TODO: Create an empty candidate set.
+  uint16_t num_v = GraphGetNumVertices(g);
+  if (num_v == 0) return NULL;
+
+  const IndicesSet* active = GraphGetActiveVertices(g);
+  if (!active) return NULL;
+
+  IndicesSet* candidate = IndicesSetCreateEmpty(num_v);
+  if (!candidate) return NULL;
+
+  IndicesSet* best_set = NULL;
+  double best_weight = DBL_MAX;
 
   // TODO: Iterate over all candidates
+  do {
+    if (!IndicesSetIsSubset(candidate, active)) continue;  // ignora inativos
+
+    if (GraphIsDominatingSetMode(g, candidate, dom_type)) {
+      double cand_weight = GraphComputeSetVertexWeight(g, candidate);
+      if (!best_set || cand_weight < best_weight) {
+        IndicesSet* new_best = IndicesSetCreateCopy(candidate);
+        if (!new_best) {
+          IndicesSetDestroy(&best_set);
+          IndicesSetDestroy(&candidate);
+          return NULL;
+        }
+        IndicesSetDestroy(&best_set);
+        best_set = new_best;
+        best_weight = cand_weight;
+      }
+    }
+  } while (IndicesSetNextSubset(candidate));
 
   // TODO: ...
-
-  return NULL;
+  IndicesSetDestroy(&candidate);
+  return best_set;
 }
 
 IndicesSet* GraphComputeMinWeightDominatingSet(const Graph* g) {
